@@ -2,5 +2,5 @@ apiVersion: v2
 name: todos
 description: A very simple in-memory todo app
 type: application
-version: 0.1.0
-appVersion: "1.0.0"
+version: 0.1.2
+appVersion: "sha-2186279"
