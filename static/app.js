@@ -46,6 +46,8 @@ function itemEl(todo) {
 
   const label = document.createElement("label");
   label.textContent = todo.text;
+  label.title = "Double-click to edit";
+  label.addEventListener("dblclick", () => startEdit(li, todo));
 
   const remove = document.createElement("button");
   remove.className = "remove";
@@ -59,6 +61,36 @@ function itemEl(todo) {
 
   li.append(box, label, remove);
   return li;
+}
+
+function startEdit(li, todo) {
+  const label = li.querySelector("label");
+  const edit = document.createElement("input");
+  edit.type = "text";
+  edit.className = "edit";
+  edit.value = todo.text;
+  edit.maxLength = 500;
+
+  let done = false;
+  const finish = async (save) => {
+    if (done) return;
+    done = true;
+    const text = edit.value.trim();
+    if (save && text && text !== todo.text) {
+      await request("PATCH", `${API}/${todo.id}`, { text });
+    }
+    await load();
+  };
+
+  edit.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") finish(true);
+    if (e.key === "Escape") finish(false);
+  });
+  edit.addEventListener("blur", () => finish(true));
+
+  label.replaceWith(edit);
+  edit.focus();
+  edit.select();
 }
 
 formEl.addEventListener("submit", async (event) => {

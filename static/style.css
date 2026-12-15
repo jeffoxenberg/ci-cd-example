@@ -106,6 +106,20 @@ h1 {
 }
 
 .item label { flex: 1; cursor: pointer; word-break: break-word; }
+
+.edit {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--text);
+  background: #171a21;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(91, 140, 255, 0.2);
+}
 .item.done label { color: var(--muted); text-decoration: line-through; }
 
 .item input[type="checkbox"] {
