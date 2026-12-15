@@ -29,6 +29,9 @@ jobs:
           # Use the workflow token so the version-bump commit can push back.
           token: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
@@ -53,10 +56,20 @@ jobs:
         with:
           context: .
           push: true
+          # Multi-arch: amd64 for the cluster, arm64 for Apple silicon / Graviton.
+          platforms: linux/amd64,linux/arm64
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # Argo CD deploys straight from chart/ in this repo, so the image tag has
+      # to land in values.yaml. Done before packaging so the commit is single.
+      - name: Pin image tag
+        run: |
+          set -euo pipefail
+          sed -i "s/^  tag:.*/  tag: sha-${GITHUB_SHA:0:7}/" "$CHART_DIR/values.yaml"
+          grep -A2 '^image:' "$CHART_DIR/values.yaml"
 
       - name: Set up Helm
         uses: azure/setup-helm@v4
@@ -102,9 +115,9 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$CHART_DIR/Chart.yaml"
+          git add "$CHART_DIR/Chart.yaml" "$CHART_DIR/values.yaml"
           if git diff --cached --quiet; then
-            echo "Chart.yaml already current, skipping commit."
+            echo "Chart already current, skipping commit."
           else
             git commit -m "chore: release chart ${{ steps.chartver.outputs.chart_version }} [skip ci]"
             git push
