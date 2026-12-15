@@ -3,7 +3,7 @@ replicaCount: 1
 image:
   repository: ghcr.io/jeffoxenberg/ci-cd-example
   # Overwritten by CI on every release (sha-<short>).
-  tag: latest
+  tag: sha-45854d5
   pullPolicy: IfNotPresent
 
 # Name of an existing docker-registry secret used to pull the (private) image.
