@@ -65,6 +65,9 @@ helm install todos oci://ghcr.io/<owner>/charts/todos --version <version>
 No extra secrets are needed — it uses the built-in `GITHUB_TOKEN`. If the default
 branch is not `main`, update the branch under `on.push`.
 
+The image is built as a multi-arch manifest (`linux/amd64` + `linux/arm64`), so the
+same tag runs on both the cluster and Apple silicon / arm64 machines.
+
 The same job also writes the new image tag into `chart/values.yaml` in that single
 release commit, which is what triggers the GitOps deploy below.
 
