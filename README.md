@@ -65,6 +65,50 @@ helm install todos oci://ghcr.io/<owner>/charts/todos --version <version>
 No extra secrets are needed — it uses the built-in `GITHUB_TOKEN`. If the default
 branch is not `main`, update the branch under `on.push`.
 
+The same job also writes the new image tag into `chart/values.yaml` in that single
+release commit, which is what triggers the GitOps deploy below.
+
+## Continuous deployment (Argo CD, same repo)
+
+Argo CD watches `chart/` on `main` and auto-syncs with prune + self-heal.
+The `Application` lives in `argocd/application.yaml`.
+
+1. Make the image pullable (GHCR packages are private by default) — either set the
+   package to public, or create a pull secret and point the chart at it:
+
+   ```sh
+   kubectl -n default create secret docker-registry ghcr-pull \
+     --docker-server=ghcr.io --docker-username=<user> --docker-password=<PAT>
+   # then: --set imagePullSecret=ghcr-pull  (or set it in values.yaml)
+   ```
+
+2. Push `argocd/application.yaml`, then create the app:
+
+   ```sh
+   kubectl apply -f argocd/application.yaml
+   kubectl -n argocd get applications -w
+   ```
+
+3. Verify: `kubectl -n default rollout status deploy/todos`.
+
+Flow: push → image pushed as `sha-<7>` → `values.yaml` tag bumped in the release
+commit → Argo syncs within its poll interval → Deployment rolls.
+
+Keep `replicaCount: 1` (SQLite + a `ReadWriteOnce` volume).
+
+### Overriding values
+
+Don't edit `chart/values.yaml` for your own settings — CI rewrites its image `tag`
+on every release. Put overrides in `chart/values-argo.yaml` instead; Argo applies it
+after the chart defaults (later file wins). While testing you can also do it without
+committing:
+
+```sh
+argocd app set todos -p resources.limits.memory=256Mi
+```
+
+Precedence: `parameters > valuesObject > values > valueFiles > chart values.yaml`.
+
 ## API
 
 | Method | Path             | Description          |

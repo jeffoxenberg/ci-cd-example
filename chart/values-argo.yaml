@@ -1,0 +1,27 @@
+# Environment overrides for the Argo CD deployment.
+#
+# Argo CD loads this AFTER chart/values.yaml, so anything here wins.
+# CI never edits this file - only chart/values.yaml (the image tag line).
+
+replicaCount: 1
+
+ingress:
+  enabled: true
+  className: nginx
+  hosts:
+    - host: todos.local
+      paths:
+        - path: /
+          pathType: Prefix
+
+persistence:
+  enabled: true
+  size: 1Gi
+
+resources:
+  requests:
+    cpu: 25m
+    memory: 48Mi
+  limits:
+    cpu: 250m
+    memory: 128Mi
